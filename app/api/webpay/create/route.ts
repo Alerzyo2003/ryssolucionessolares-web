@@ -2,13 +2,14 @@ import { NextResponse } from 'next/server'
 import { WebpayPlus, Options, Environment } from 'transbank-sdk'
 import { createSupabaseAdmin } from '@/lib/supabaseAdmin'
 import { createPendingOrder, parseCheckoutLines } from '@/lib/orders'
+import { parseCustomer } from '@/lib/checkout'
 
 export async function POST(request: Request) {
   let admin: ReturnType<typeof createSupabaseAdmin> | undefined
   let orderId: string | undefined
 
   try {
-    const { buyOrder, sessionId, items, customerEmail } = await request.json()
+    const { buyOrder, sessionId, items, customerEmail, customer } = await request.json()
 
     if (!process.env.WEBPAY_COMMERCE_CODE || !process.env.WEBPAY_API_KEY) {
       return NextResponse.json(
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
 
     admin = createSupabaseAdmin()
     const lines = parseCheckoutLines(items)
-    const order = await createPendingOrder(admin, 'webpay', lines, String(customerEmail ?? ''))
+    const order = await createPendingOrder(admin, 'webpay', lines, customer ? parseCustomer(customer) : String(customerEmail ?? ''))
     orderId = order.id
 
     const tx = new WebpayPlus.Transaction(

@@ -5,10 +5,14 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { ShoppingCart, Package, CreditCard, ArrowRight, Trash2, ArrowLeft } from 'lucide-react'
 import { useCartStore } from '@/store/cartStore'
 import WebpayButton from '@/components/WebpayButton'
+import CheckoutForm from '@/components/CheckoutForm'
+import { PICKUP, emptyCustomer, validateCustomer, type CheckoutCustomer } from '@/lib/checkout'
 import Link from 'next/link'
 
 export default function CartPage() {
-  const [customerEmail, setCustomerEmail] = useState('')
+  const [customer, setCustomer] = useState<CheckoutCustomer>(emptyCustomer)
+  const [showErrors, setShowErrors] = useState(false)
+  const errors = showErrors ? validateCustomer(customer) : {}
   const items = useCartStore((state) => state.items)
   const removeItem = useCartStore((state) => state.removeItem)
 
@@ -116,9 +120,10 @@ export default function CartPage() {
 
         ) : (
 
-          <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
 
             {/* PRODUCTOS */}
+            <div className="min-w-0 space-y-6">
             <motion.section
               initial={{ opacity: 0, x: -30 }}
               animate={{ opacity: 1, x: 0 }}
@@ -163,22 +168,22 @@ export default function CartPage() {
                         scale: 1.01,
                         y: -2,
                       }}
-                      className="group flex items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-slate-50/70 p-4 transition-all hover:border-cyan-200 hover:bg-cyan-50/30 hover:shadow-md"
+                      className="group flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-4 transition-all hover:border-cyan-200 hover:bg-cyan-50/30 hover:shadow-md"
                     >
 
                       {/* Producto */}
-                      <div className="flex min-w-0 items-center gap-4">
+                      <div className="flex min-w-0 flex-1 basis-56 items-center gap-4">
 
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-cyan-600 shadow-sm ring-1 ring-slate-100 transition-colors group-hover:bg-cyan-500 group-hover:text-white">
                           <Package size={20} />
                         </div>
 
                         <div className="min-w-0">
-                          <h3 className="truncate font-bold text-slate-800">
+                          <h3 className="line-clamp-2 font-bold text-slate-800">
                             {item.name}
                           </h3>
 
-                          <div className="mt-1 flex items-center gap-2 text-sm text-slate-500">
+                          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-slate-500">
                             <span>
                               Cantidad: {item.quantity}
                             </span>
@@ -193,7 +198,7 @@ export default function CartPage() {
                       </div>
 
                       {/* Precio y Botón Eliminar */}
-                      <div className="flex items-center gap-4 shrink-0 text-right">
+                      <div className="ml-auto flex items-center gap-4 shrink-0 text-right">
                         <p className="text-base font-black text-slate-900 sm:text-lg">
                           {formatPrice(item.price * item.quantity)}
                         </p>
@@ -214,6 +219,9 @@ export default function CartPage() {
                 </AnimatePresence>
               </div>
             </motion.section>
+
+            <CheckoutForm value={customer} onChange={setCustomer} errors={errors} />
+            </div>
 
             {/* RESUMEN */}
             <motion.aside
@@ -278,21 +286,11 @@ export default function CartPage() {
                 </motion.p>
               </div>
 
-              <div className="mb-5">
-                <label htmlFor="checkout-email" className="mb-2 block text-sm font-bold text-slate-800">
-                  Correo para tu compra
-                </label>
-                <input
-                  id="checkout-email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={customerEmail}
-                  onChange={(event) => setCustomerEmail(event.target.value)}
-                  placeholder="tu@correo.com"
-                  className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15"
-                />
-              </div>
+              <p className="mb-6 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600">
+                {customer.delivery === 'retiro'
+                  ? <><strong className="text-slate-800">Entrega:</strong> retiro en tienda, gratis.</>
+                  : <><strong className="text-slate-800">Entrega:</strong> envío por Starken <strong>por pagar</strong>. El costo del envío no está incluido y se paga a Starken al recibir.</>}
+              </p>
 
               {/* MÉTODOS DE PAGO */}
               <div className="mb-4">
@@ -305,7 +303,7 @@ export default function CartPage() {
                     whileHover={{ y: -2 }}
                     whileTap={{ scale: 0.98 }}
                   >
-                    <WebpayButton items={items} customerEmail={customerEmail} />
+                    <WebpayButton items={items} customer={customer} onInvalid={() => setShowErrors(true)} />
                   </motion.div>
                 </div>
               </div>
@@ -327,6 +325,15 @@ export default function CartPage() {
                 . Tienes 10 días de retracto en productos sin instalar.
               </p>
 
+
+              <div className="mt-6 border-t border-slate-100 pt-5 text-xs text-slate-600">
+                <p className="mb-1 font-bold text-slate-800">R&amp;S Soluciones Solares</p>
+                <p>{PICKUP.direccion}</p>
+                <p>Atención y retiro: {PICKUP.horario}</p>
+                <a href={PICKUP.mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block font-semibold text-orange-600 hover:underline">
+                  Ver en el mapa
+                </a>
+              </div>
             </motion.aside>
 
           </div>

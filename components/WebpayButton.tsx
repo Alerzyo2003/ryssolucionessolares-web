@@ -2,13 +2,19 @@
 
 import { useState } from 'react'
 import type { CartItem } from '@/store/cartStore'
+import { validateCustomer, type CheckoutCustomer } from '@/lib/checkout'
 
-export default function WebpayButton({ items, customerEmail }: { items: CartItem[]; customerEmail: string }) {
+export default function WebpayButton({ items, customer, onInvalid }: { items: CartItem[]; customer: CheckoutCustomer; onInvalid?: () => void }) {
   const [loading, setLoading] = useState(false)
 
   const handlePay = async () => {
-    if (!customerEmail.trim()) {
-      alert('Ingresa tu correo electrónico antes de continuar.')
+    const errors = validateCustomer(customer)
+    if (Object.keys(errors).length) {
+      onInvalid?.()
+      alert('Revisa tus datos: ' + Object.values(errors)[0])
+      const first = document.getElementById(`co-${Object.keys(errors)[0]}`)
+      first?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      first?.focus({ preventScroll: true })
       return
     }
 
@@ -23,7 +29,8 @@ export default function WebpayButton({ items, customerEmail }: { items: CartItem
         body: JSON.stringify({
           buyOrder,
           sessionId,
-          customerEmail,
+          customerEmail: customer.email,
+          customer,
           items: items.map((item) => ({ id: item.id, quantity: item.quantity })),
         }),
       })

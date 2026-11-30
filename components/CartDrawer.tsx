@@ -1,9 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import Link from 'next/link'
 import { useCartStore, type CartItem } from '@/store/cartStore'
-import MercadoPagoButton from '@/components/MercadoPagoButton'
-import WebpayButton from '@/components/WebpayButton'
 
 interface CartDrawerProps {
   isOpen: boolean
@@ -11,7 +9,6 @@ interface CartDrawerProps {
 }
 
 export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
-  const [customerEmail, setCustomerEmail] = useState('')
   const items = useCartStore((state) => state.items)
 
   // Si no está abierto, no renderizamos nada
@@ -70,23 +67,13 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                 <span>{new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(totalPrice)}</span>
               </div>
               
-              {/* Ambos métodos de pago disponibles en el panel lateral */}
-              <div className="space-y-3">
-                {/* Le pasamos la lista de items en lugar de solo el total */}
-                <label className="block text-sm font-semibold text-slate-700">
-                  Correo para tu compra
-                  <input
-                    type="email"
-                    autoComplete="email"
-                    value={customerEmail}
-                    onChange={(event) => setCustomerEmail(event.target.value)}
-                    placeholder="tu@correo.com"
-                    className="mt-2 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-orange-500"
-                  />
-                </label>
-                <MercadoPagoButton items={items} customerEmail={customerEmail} />
-                <WebpayButton items={items} customerEmail={customerEmail} />
-              </div>
+              <Link
+                href="/cart"
+                onClick={onClose}
+                className="block w-full rounded-xl bg-orange-600 py-3 text-center font-bold text-white transition hover:bg-orange-700"
+              >
+                Continuar con la compra
+              </Link>
             </div>
           )}
 

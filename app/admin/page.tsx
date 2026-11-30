@@ -27,6 +27,14 @@ type Order = {
   provider: 'mercadopago' | 'webpay' | 'unknown'
   provider_reference: string | null
   customer_email: string | null
+  customer_name?: string | null
+  customer_phone?: string | null
+  customer_rut?: string | null
+  delivery_method?: 'retiro' | 'starken' | null
+  shipping_region?: string | null
+  shipping_commune?: string | null
+  shipping_address?: string | null
+  shipping_notes?: string | null
   status: 'pending' | 'paid' | 'failed' | 'cancelled' | 'unknown'
   amount: number
   items: OrderItem[]
@@ -308,11 +316,12 @@ export default function AdminDashboardPage() {
             <p className="p-8 text-center text-sm text-slate-500">Todavía no hay órdenes registradas.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[800px] text-left text-sm">
+              <table className="w-full min-w-[1000px] text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                   <tr>
                     <th className="px-4 py-3">Orden / fecha</th>
-                    <th className="px-4 py-3">Correo cliente</th>
+                    <th className="px-4 py-3">Cliente</th>
+                    <th className="px-4 py-3">Entrega</th>
                     <th className="px-4 py-3">Productos</th>
                     <th className="px-4 py-3">Medio</th>
                     <th className="px-4 py-3 text-right">Total</th>
@@ -326,7 +335,27 @@ export default function AdminDashboardPage() {
                         <p className="font-semibold">{order.provider_reference || order.id.slice(0, 8)}</p>
                         <p className="mt-1 text-xs text-slate-500">{new Date(order.created_at).toLocaleString('es-CL')}</p>
                       </td>
-                      <td className="px-4 py-4">{order.customer_email || '—'}</td>
+                      <td className="px-4 py-4">
+                        {order.customer_name && <p className="font-semibold">{order.customer_name}</p>}
+                        {order.customer_rut && <p className="text-xs text-slate-500">RUT {order.customer_rut}</p>}
+                        <p className="break-all">{order.customer_email || '—'}</p>
+                        {order.customer_phone && (
+                          <a href={`https://wa.me/${order.customer_phone.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-emerald-600 hover:underline">
+                            {order.customer_phone}
+                          </a>
+                        )}
+                      </td>
+                      <td className="px-4 py-4 text-slate-600">
+                        {order.delivery_method === 'retiro' ? (
+                          <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">Retiro en tienda</span>
+                        ) : order.delivery_method === 'starken' ? (
+                          <>
+                            <span className="inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">Starken por pagar</span>
+                            <p className="mt-1 text-xs">{[order.shipping_address, order.shipping_commune, order.shipping_region].filter(Boolean).join(', ')}</p>
+                            {order.shipping_notes && <p className="mt-1 text-xs italic">{order.shipping_notes}</p>}
+                          </>
+                        ) : '—'}
+                      </td>
                       <td className="px-4 py-4 text-slate-600">
                         {(order.items ?? []).map((item) => `${item.quantity} × ${item.name}`).join(', ') || 'Sin detalle'}
                       </td>
