@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { CheckoutCustomer } from '@/lib/checkout'
 
 type CheckoutLine = {
   id: string
@@ -42,8 +43,10 @@ export async function createPendingOrder(
   supabase: SupabaseClient,
   provider: 'mercadopago' | 'webpay',
   lines: CheckoutLine[],
-  customerEmail: string
+  customer: CheckoutCustomer | string
 ) {
+  const details = typeof customer === 'string' ? null : customer
+  const customerEmail = typeof customer === 'string' ? customer : customer.email
   const normalizedEmail = customerEmail.trim().toLowerCase()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
     throw new Error('Ingresa un correo electrónico válido.')
@@ -85,20 +88,44 @@ export async function createPendingOrder(
     0
   )
 
-  const { data: order, error: orderError } = await supabase
+  const baseRow = {
+    provider,
+    status: 'pending',
+    amount,
+    total_amount: amount,
+    items: orderItems,
+    customer_email: normalizedEmail,
+  }
+  const detailRow = details
+    ? {
+        customer_name: details.name,
+        customer_phone: details.phone,
+        customer_rut: details.rut,
+        delivery_method: details.delivery,
+        shipping_region: details.region || null,
+        shipping_commune: details.commune || null,
+        shipping_address: details.address || null,
+        shipping_notes: details.notes || null,
+      }
+    : {}
+
+  let { data: order, error: orderError } = await supabase
     .from('orders')
-    .insert({
-      provider,
-      status: 'pending',
-      amount,
-      total_amount: amount,
-      items: orderItems,
-      customer_email: normalizedEmail,
-    })
+    .insert({ ...baseRow, ...detailRow })
     .select('id')
     .single()
 
+  // Si la base de datos todavía no tiene las columnas nuevas, no bloquear la venta
+  if (orderError && details && /column|schema cache/i.test(orderError.message)) {
+    console.error('Faltan columnas de entrega en orders (aplica la migración). Datos del cliente:', detailRow)
+    ;({ data: order, error: orderError } = await supabase
+      .from('orders')
+      .insert(baseRow)
+      .select('id')
+      .single())
+  }
+
   if (orderError) throw new Error(`No se pudo registrar la orden: ${orderError.message}`)
 
-  return { id: String(order.id), amount, items: orderItems, customerEmail: normalizedEmail }
+  return { id: String(order!.id), amount, items: orderItems, customerEmail: normalizedEmail }
 }

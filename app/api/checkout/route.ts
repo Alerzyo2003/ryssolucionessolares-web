@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { MercadoPagoConfig, Preference } from 'mercadopago'
 import { createSupabaseAdmin } from '@/lib/supabaseAdmin'
 import { createPendingOrder, parseCheckoutLines } from '@/lib/orders'
+import { parseCustomer } from '@/lib/checkout'
 
 export async function POST(request: Request) {
   let admin: ReturnType<typeof createSupabaseAdmin> | undefined
@@ -13,10 +14,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Falta configurar el token de Mercado Pago.' }, { status: 500 })
     }
 
-    const { items: submittedItems, customerEmail } = await request.json()
+    const { items: submittedItems, customerEmail, customer } = await request.json()
     const lines = parseCheckoutLines(submittedItems)
     admin = createSupabaseAdmin()
-    const order = await createPendingOrder(admin, 'mercadopago', lines, String(customerEmail ?? ''))
+    const order = await createPendingOrder(admin, 'mercadopago', lines, customer ? parseCustomer(customer) : String(customerEmail ?? ''))
     orderId = order.id
 
     const configuredAppUrl = process.env.APP_URL || new URL(request.url).origin
